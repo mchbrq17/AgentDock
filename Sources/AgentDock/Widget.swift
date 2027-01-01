@@ -67,7 +67,7 @@ struct Widget: View {
         .padding(.bottom, 10)
         .frame(minWidth: 260, maxWidth: .infinity, minHeight: 160, maxHeight: .infinity, alignment: .top)
         .background(
-            LinearGradient(colors: [Color(red: 0.19, green: 0.18, blue: 0.16), Color(red: 0.14, green: 0.13, blue: 0.12)],
+            LinearGradient(colors: [Color(red: 0.13, green: 0.12, blue: 0.11), Color(red: 0.09, green: 0.085, blue: 0.08)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
         )
