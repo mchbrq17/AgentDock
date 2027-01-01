@@ -217,9 +217,10 @@ struct TerminalIcon: View {
             let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
             let angle = Angle.degrees(spinning ? time.truncatingRemainder(dividingBy: 2.4) * 150 : 45)
             let cursorOn = Int(time / 0.6) % 2 == 0
-            // A 0.7s shake every 2.5s that dies down.
-            let phase = time.truncatingRemainder(dividingBy: 2.5)
-            let nudge = nudging && !hovering && phase < 0.7 ? sin(phase * 28) * 7 * (1 - phase / 0.7) : 0
+            // A 0.9s shake and pulse every 1.5s that dies down.
+            let phase = time.truncatingRemainder(dividingBy: 1.5)
+            let strength = nudging && !hovering && phase < 0.9 ? 1 - phase / 0.9 : 0
+            let nudge = sin(phase * 30) * 11 * strength
 
             ZStack {
                 shape.fill(LinearGradient(colors: [Color(red: 0.20, green: 0.18, blue: 0.16), Color(red: 0.09, green: 0.08, blue: 0.07)],
@@ -235,7 +236,7 @@ struct TerminalIcon: View {
                 .shadow(color: color, radius: 3)
             }
             .frame(width: 40, height: 40)
-            .shadow(color: color.opacity(spinning ? 0.8 : 0.35), radius: 5)
+            .shadow(color: color.opacity(nudging || spinning ? 0.8 : 0.35), radius: 5 + 7 * strength)
             .overlay(alignment: .topTrailing) {
                 if let badge {
                     Text(badge)
@@ -246,12 +247,12 @@ struct TerminalIcon: View {
                         .offset(x: 5, y: -5)
                 }
             }
-            .scaleEffect(hovering ? 1.08 : 1)
+            .scaleEffect(hovering ? 1.08 : 1 + 0.18 * strength)
             .rotationEffect(.degrees(hovering ? sin(time * 12) * 8 : 0))
             .offset(y: hovering ? sin(time * 8) * 2 : 0)
             .offset(x: nudge)
         }
-        .frame(width: 68, height: 68) // leaves room for the nudge
+        .frame(width: 88, height: 88) // leaves room for the nudge
         .environment(\.colorScheme, .dark)
     }
 }
