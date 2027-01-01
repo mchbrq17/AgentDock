@@ -1,7 +1,8 @@
 import AgentCore
 import SwiftUI
 
-private let accent = Color(red: 0.45, green: 0.93, blue: 1.00)
+private let accent = Color(red: 0.87, green: 0.49, blue: 0.36) // terracotta coral
+private let cream = Color(red: 0.94, green: 0.92, blue: 0.86)
 
 private func mono(_ size: CGFloat, _ weight: Font.Weight = .light) -> Font {
     .system(size: size, weight: weight, design: .monospaced)
@@ -10,10 +11,10 @@ private func mono(_ size: CGFloat, _ weight: Font.Weight = .light) -> Font {
 extension AgentState {
     var color: Color {
         switch self {
-        case .waiting: return Color(red: 1.00, green: 0.72, blue: 0.35)
-        case .working: return accent
-        case .idle: return Color.white.opacity(0.45)
-        case .other: return Color(red: 0.74, green: 0.60, blue: 1.00)
+        case .waiting: return Color(red: 1.00, green: 0.72, blue: 0.35) // amber
+        case .working: return Color(red: 0.60, green: 0.76, blue: 0.56) // sage
+        case .idle: return cream.opacity(0.45)
+        case .other: return Color(red: 0.72, green: 0.65, blue: 0.82)
         }
     }
 
@@ -66,7 +67,7 @@ struct Widget: View {
         .padding(.bottom, 10)
         .frame(minWidth: 260, maxWidth: .infinity, minHeight: 160, maxHeight: .infinity, alignment: .top)
         .background(
-            LinearGradient(colors: [Color(red: 0.15, green: 0.17, blue: 0.25), Color(red: 0.11, green: 0.12, blue: 0.19)],
+            LinearGradient(colors: [Color(red: 0.19, green: 0.18, blue: 0.16), Color(red: 0.14, green: 0.13, blue: 0.12)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
         )
@@ -95,8 +96,8 @@ struct Widget: View {
 private struct Wordmark: View {
     var body: some View {
         HStack(spacing: 5) {
-            Text(">").foregroundStyle(Color(red: 0.62, green: 0.55, blue: 1.00))
-            Text("agentdock").foregroundStyle(.white.opacity(0.75))
+            Text(">").foregroundStyle(accent)
+            Text("agentdock").foregroundStyle(cream.opacity(0.85))
         }
         .font(mono(12, .medium))
     }
@@ -193,7 +194,7 @@ struct Bubble: View {
         let failed = model.error != nil
 
         TerminalIcon(
-            color: failed ? AgentState.waiting.color : state.isActive ? state.color : Color(red: 0.62, green: 0.55, blue: 1.00),
+            color: failed ? AgentState.waiting.color : state.isActive ? state.color : cream,
             badge: failed ? "!" : state.isActive ? "\(waiting > 0 ? waiting : working)" : nil,
             spinning: !failed && state.isActive,
             hovering: model.bubbleHovered,
@@ -221,15 +222,15 @@ struct TerminalIcon: View {
             let nudge = nudging && !hovering && phase < 0.7 ? sin(phase * 28) * 7 * (1 - phase / 0.7) : 0
 
             ZStack {
-                shape.fill(LinearGradient(colors: [Color(red: 0.10, green: 0.10, blue: 0.18), Color(red: 0.01, green: 0.02, blue: 0.04)],
+                shape.fill(LinearGradient(colors: [Color(red: 0.20, green: 0.18, blue: 0.16), Color(red: 0.09, green: 0.08, blue: 0.07)],
                                           startPoint: .top, endPoint: .bottom))
                 shape.strokeBorder(
-                    AngularGradient(colors: [color, color.opacity(0.1), Color(red: 0.90, green: 0.35, blue: 1.00), color.opacity(0.1), color],
+                    AngularGradient(colors: [color, color.opacity(0.1), cream, color.opacity(0.1), color],
                                     center: .center, angle: angle),
                     lineWidth: 1.8)
                 HStack(spacing: 2) {
                     Text(">").font(.system(size: 17, weight: .bold, design: .monospaced)).foregroundStyle(color)
-                    Rectangle().fill(.white).frame(width: 8, height: 2.5).offset(y: 6).opacity(cursorOn ? 1 : 0.1)
+                    Rectangle().fill(cream).frame(width: 8, height: 2.5).offset(y: 6).opacity(cursorOn ? 1 : 0.1)
                 }
                 .shadow(color: color, radius: 3)
             }
