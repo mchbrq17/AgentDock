@@ -12,7 +12,7 @@ extension AgentState {
         switch self {
         case .waiting: return Color(red: 1.00, green: 0.72, blue: 0.35)
         case .working: return accent
-        case .idle: return Color.white.opacity(0.25)
+        case .idle: return Color.white.opacity(0.45)
         case .other: return Color(red: 0.74, green: 0.60, blue: 1.00)
         }
     }
@@ -26,7 +26,7 @@ struct Widget: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                Text("AGENTDOCK").font(mono(10, .regular)).tracking(5).foregroundStyle(.secondary)
+                Wordmark()
                 Spacer()
                 counter(.waiting)
                 counter(.working)
@@ -65,7 +65,11 @@ struct Widget: View {
         .padding(.horizontal, 18)
         .padding(.bottom, 10)
         .frame(minWidth: 260, maxWidth: .infinity, minHeight: 160, maxHeight: .infinity, alignment: .top)
-        .background(Color(red: 0.02, green: 0.03, blue: 0.05).ignoresSafeArea())
+        .background(
+            LinearGradient(colors: [Color(red: 0.15, green: 0.17, blue: 0.25), Color(red: 0.11, green: 0.12, blue: 0.19)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+        )
     }
 
     private func counter(_ state: AgentState) -> some View {
@@ -84,6 +88,17 @@ struct Widget: View {
             .foregroundStyle(color)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// The name with the bubble's prompt, kept quiet.
+private struct Wordmark: View {
+    var body: some View {
+        HStack(spacing: 5) {
+            Text(">").foregroundStyle(Color(red: 0.62, green: 0.55, blue: 1.00))
+            Text("agentdock").foregroundStyle(.white.opacity(0.75))
+        }
+        .font(mono(12, .medium))
     }
 }
 
@@ -107,7 +122,7 @@ private struct Row: View {
                     Text([active ? agent.state.label : nil, agent.waitingFor, agent.folder]
                         .compactMap { $0 }.joined(separator: " / "))
                         .font(mono(9))
-                        .foregroundStyle(active ? AnyShapeStyle(agent.state.color) : AnyShapeStyle(.tertiary))
+                        .foregroundStyle(active ? AnyShapeStyle(agent.state.color) : AnyShapeStyle(.secondary))
                         .lineLimit(1)
                 }
                 Spacer(minLength: 4)
@@ -118,12 +133,12 @@ private struct Row: View {
                     .buttonStyle(.plain)
                     .help(isHidden ? "Put back in the list" : "Hide from list (the session keeps running)")
                 } else if let started = agent.started {
-                    Text(age(started)).font(mono(10)).foregroundStyle(.tertiary)
+                    Text(age(started)).font(mono(10)).foregroundStyle(.secondary)
                 }
             }
             .padding(.vertical, 9)
             .opacity(isHidden ? 0.45 : 1)
-            Color.white.opacity(0.07).frame(height: 0.5)
+            Color.white.opacity(0.18).frame(height: 0.5)
         }
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
@@ -181,7 +196,8 @@ struct Bubble: View {
             color: failed ? AgentState.waiting.color : state.isActive ? state.color : Color(red: 0.62, green: 0.55, blue: 1.00),
             badge: failed ? "!" : state.isActive ? "\(waiting > 0 ? waiting : working)" : nil,
             spinning: !failed && state.isActive,
-            hovering: model.bubbleHovered
+            hovering: model.bubbleHovered,
+            nudging: failed || waiting > 0
         )
     }
 }
@@ -191,14 +207,18 @@ struct TerminalIcon: View {
     let badge: String?
     let spinning: Bool
     var hovering = false
+    var nudging = false // amber alert: shake now and then to get noticed
 
     var body: some View {
         // Redraws fast only while moving or spinning; otherwise just often enough to blink.
-        TimelineView(.periodic(from: .now, by: hovering ? 0.03 : spinning ? 0.05 : 0.6)) { context in
+        TimelineView(.periodic(from: .now, by: hovering || nudging ? 0.03 : spinning ? 0.05 : 0.6)) { context in
             let time = context.date.timeIntervalSinceReferenceDate
             let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
             let angle = Angle.degrees(spinning ? time.truncatingRemainder(dividingBy: 2.4) * 150 : 45)
             let cursorOn = Int(time / 0.6) % 2 == 0
+            // A 0.7s shake every 2.5s that dies down.
+            let phase = time.truncatingRemainder(dividingBy: 2.5)
+            let nudge = nudging && !hovering && phase < 0.7 ? sin(phase * 28) * 7 * (1 - phase / 0.7) : 0
 
             ZStack {
                 shape.fill(LinearGradient(colors: [Color(red: 0.10, green: 0.10, blue: 0.18), Color(red: 0.01, green: 0.02, blue: 0.04)],
@@ -228,8 +248,9 @@ struct TerminalIcon: View {
             .scaleEffect(hovering ? 1.08 : 1)
             .rotationEffect(.degrees(hovering ? sin(time * 12) * 8 : 0))
             .offset(y: hovering ? sin(time * 8) * 2 : 0)
+            .offset(x: nudge)
         }
-        .frame(width: 52, height: 52)
+        .frame(width: 68, height: 68) // leaves room for the nudge
         .environment(\.colorScheme, .dark)
     }
 }

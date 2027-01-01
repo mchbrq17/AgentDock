@@ -131,14 +131,14 @@ panel.standardWindowButton(.zoomButton)?.isHidden = true
 panel.contentView = NSHostingView(rootView: Widget(model: model))
 
 let icon = NSPanel(
-    contentRect: NSRect(x: 0, y: 0, width: 52, height: 52),
+    contentRect: NSRect(x: 0, y: 0, width: 68, height: 68),
     styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
 float(icon)
 icon.isOpaque = false
 icon.backgroundColor = .clear
 icon.hasShadow = false
 
-let bubble = BubbleView(frame: NSRect(x: 0, y: 0, width: 52, height: 52))
+let bubble = BubbleView(frame: NSRect(x: 0, y: 0, width: 68, height: 68))
 let hosting = NSHostingView(rootView: Bubble(model: model))
 hosting.frame = bubble.bounds
 bubble.addSubview(hosting)
@@ -157,7 +157,7 @@ bubble.menu = menu
 icon.contentView = bubble
 
 if let screen = NSScreen.main?.visibleFrame {
-    icon.setFrameOrigin(NSPoint(x: screen.maxX - 72, y: screen.maxY - 72))
+    icon.setFrameOrigin(NSPoint(x: screen.maxX - 80, y: screen.maxY - 80))
 }
 icon.setFrameAutosaveName("AgentDockIcon")
 icon.orderFrontRegardless()
