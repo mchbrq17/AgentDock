@@ -2,6 +2,7 @@ import AgentCore
 import SwiftUI
 
 private let accent = Color(red: 0.87, green: 0.49, blue: 0.36) // terracotta coral
+private let blush = Color(red: 0.97, green: 0.78, blue: 0.71) // very light coral, for idle
 private let cream = Color(red: 0.94, green: 0.92, blue: 0.86)
 
 private func mono(_ size: CGFloat, _ weight: Font.Weight = .light) -> Font {
@@ -13,7 +14,7 @@ extension AgentState {
         switch self {
         case .waiting: return Color(red: 1.00, green: 0.72, blue: 0.35) // amber
         case .working: return Color(red: 0.60, green: 0.76, blue: 0.56) // sage
-        case .idle: return cream.opacity(0.45)
+        case .idle: return blush.opacity(0.7)
         case .other: return Color(red: 0.72, green: 0.65, blue: 0.82)
         }
     }
@@ -65,7 +66,7 @@ struct Widget: View {
         }
         .padding(.horizontal, 18)
         .padding(.bottom, 10)
-        .frame(minWidth: 260, maxWidth: .infinity, minHeight: 160, maxHeight: .infinity, alignment: .top)
+        .frame(minWidth: 250, maxWidth: .infinity, minHeight: 160, maxHeight: .infinity, alignment: .top)
         .background(
             LinearGradient(colors: [Color(red: 0.13, green: 0.12, blue: 0.11), Color(red: 0.09, green: 0.085, blue: 0.08)],
                            startPoint: .top, endPoint: .bottom)
@@ -194,7 +195,7 @@ struct Bubble: View {
         let failed = model.error != nil
 
         TerminalIcon(
-            color: failed ? AgentState.waiting.color : state.isActive ? state.color : cream,
+            color: failed ? AgentState.waiting.color : state.isActive ? state.color : blush,
             badge: failed ? "!" : state.isActive ? "\(waiting > 0 ? waiting : working)" : nil,
             spinning: !failed && state.isActive,
             hovering: model.bubbleHovered,

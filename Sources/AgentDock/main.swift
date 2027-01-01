@@ -83,11 +83,16 @@ final class BubbleView: NSView {
         dragged = false
     }
 
+    var onMove: () -> Void = {}
+
     override func mouseDragged(with event: NSEvent) {
         let now = NSEvent.mouseLocation
         let (dx, dy) = (now.x - start.x, now.y - start.y)
         if abs(dx) > 3 || abs(dy) > 3 { dragged = true }
-        if dragged { window?.setFrameOrigin(NSPoint(x: origin.x + dx, y: origin.y + dy)) }
+        if dragged {
+            window?.setFrameOrigin(NSPoint(x: origin.x + dx, y: origin.y + dy))
+            onMove()
+        }
     }
 
     override func mouseUp(with event: NSEvent) {
@@ -117,15 +122,15 @@ let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 let model = MainActor.assumeIsolated { Model() }
 
-let panel = NSPanel(
-    contentRect: NSRect(x: 0, y: 0, width: 320, height: 360),
+let panel = DockPanel(
+    contentRect: NSRect(x: 0, y: 0, width: 270, height: 260),
     styleMask: [.titled, .closable, .resizable, .fullSizeContentView, .nonactivatingPanel],
     backing: .buffered, defer: false)
 float(panel)
 panel.title = "AgentDock"
 panel.titleVisibility = .hidden
 panel.titlebarAppearsTransparent = true
-panel.isMovableByWindowBackground = true
+panel.isMovable = false // DockPanel does the dragging
 panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
 panel.standardWindowButton(.zoomButton)?.isHidden = true
 panel.contentView = NSHostingView(rootView: Widget(model: model))
@@ -151,6 +156,14 @@ bubble.onClick = {
     }
 }
 bubble.onHover = { hovering in MainActor.assumeIsolated { model.bubbleHovered = hovering } }
+// The open window follows the icon, and the icon follows the window.
+bubble.onMove = { MainActor.assumeIsolated { if panel.isVisible { place(panel, nextTo: icon) } } }
+var iconStart = NSPoint.zero
+panel.onDragStart = { iconStart = icon.frame.origin }
+panel.onDrag = { dx, dy in
+    icon.setFrameOrigin(NSPoint(x: iconStart.x + dx, y: iconStart.y + dy))
+}
+panel.alphaValue = 0.9 // slightly see-through
 let menu = NSMenu()
 menu.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
 bubble.menu = menu
@@ -164,7 +177,11 @@ icon.orderFrontRegardless()
 // A global monitor only sees clicks in other apps and on the desktop, so clicks
 // on the window or the icon never trigger it.
 NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { _ in
-    panel.orderOut(nil)
+    // Some clicks on our own windows are reported here too, such as on the title bar.
+    let pointer = NSEvent.mouseLocation
+    if !panel.frame.contains(pointer) && !icon.frame.contains(pointer) {
+        panel.orderOut(nil)
+    }
 }
 Task { await model.poll() }
 app.run()
